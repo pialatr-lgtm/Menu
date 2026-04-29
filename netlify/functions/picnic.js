@@ -17,7 +17,6 @@ exports.handler = async (event) => {
   try {
     const { url, method = 'GET', headers: reqHeaders = {}, body } = JSON.parse(event.body);
 
-    // Accept any Picnic country domain (nl, de, fr, be...)
     if (!url || !url.includes('picnicinternational.com')) {
       return { statusCode: 400, headers, body: JSON.stringify({ error: 'Invalid URL' }) };
     }
@@ -27,6 +26,7 @@ exports.handler = async (event) => {
       headers: {
         'Content-Type': 'application/json',
         'x-picnic-agent': '30100;1.15.233-15765',
+        'x-picnic-did': '3C417201548B2E3B',
         ...reqHeaders,
       },
     };
@@ -34,6 +34,9 @@ exports.handler = async (event) => {
     if (body && method !== 'GET') {
       fetchOptions.body = JSON.stringify(body);
     }
+
+    console.log('Picnic request:', method, url);
+    console.log('Headers sent:', JSON.stringify(fetchOptions.headers));
 
     const response = await fetch(url, fetchOptions);
     const responseHeaders = {};
@@ -47,15 +50,24 @@ exports.handler = async (event) => {
       responseBody = await response.text();
     }
 
+    console.log('Picnic response status:', response.status);
+    console.log('Picnic response body:', JSON.stringify(responseBody).slice(0, 500));
+    console.log('Picnic auth header returned:', responseHeaders['x-picnic-auth'] || 'NONE');
+
     return {
       statusCode: response.status,
       headers: {
         ...headers,
         'x-picnic-auth': responseHeaders['x-picnic-auth'] || '',
       },
-      body: JSON.stringify({ data: responseBody, picnicAuth: responseHeaders['x-picnic-auth'] || '' }),
+      body: JSON.stringify({ 
+        data: responseBody, 
+        picnicAuth: responseHeaders['x-picnic-auth'] || '',
+        status: response.status
+      }),
     };
   } catch (err) {
+    console.error('Proxy error:', err.message);
     return { statusCode: 500, headers, body: JSON.stringify({ error: err.message }) };
   }
 };
