@@ -1691,21 +1691,34 @@ async function sendToPicnic() {
       try {
         // Simplify search term: use first 2 words max for better results
         const searchTerm = item.name.split(' ').slice(0, 2).join(' ');
-        const searchRes = await picnicCall({
-          url: `https://storefront-prod.fr.picnicinternational.com/api/15/search?search_term=${encodeURIComponent(searchTerm)}`,
-          method: 'GET',
-          headers: { 'x-picnic-auth': picnicToken }
-        });
-
-        // DEBUG: log raw response to browser console
-        if (i === 0) {
-          console.log('=== PICNIC DEBUG (premier article) ===');
-          console.log('Terme recherché:', searchTerm);
-          console.log('Réponse brute:', JSON.stringify(searchRes, null, 2));
+        
+        // Try multiple API versions - FR may use a different version
+        let productId = null;
+        for (const apiVer of ['17', '15', '16']) {
+          try {
+            // Try search endpoint
+            let searchRes = await picnicCall({
+              url: `https://storefront-prod.fr.picnicinternational.com/api/${apiVer}/search?search_term=${encodeURIComponent(searchTerm)}`,
+              method: 'GET',
+              headers: { 'x-picnic-auth': picnicToken }
+            });
+            if (searchRes?.status === 200) {
+              productId = extractFirstProductId(searchRes?.data);
+              if (productId) break;
+            }
+            // Try suggestions endpoint as fallback
+            searchRes = await picnicCall({
+              url: `https://storefront-prod.fr.picnicinternational.com/api/${apiVer}/search/suggestions?search_term=${encodeURIComponent(searchTerm)}`,
+              method: 'GET',
+              headers: { 'x-picnic-auth': picnicToken }
+            });
+            if (searchRes?.status === 200) {
+              productId = extractFirstProductId(searchRes?.data);
+              if (productId) break;
+            }
+          } catch(e) { continue; }
         }
-
-        // Picnic API nests products inside category items
-        const productId = extractFirstProductId(searchRes?.data);
+        
         if (!productId) { failed++; continue; }
 
         // Add to cart
