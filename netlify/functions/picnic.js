@@ -36,7 +36,6 @@ exports.handler = async (event) => {
     }
 
     console.log('Picnic request:', method, url);
-    console.log('Headers sent:', JSON.stringify(fetchOptions.headers));
 
     const response = await fetch(url, fetchOptions);
     const responseHeaders = {};
@@ -51,8 +50,7 @@ exports.handler = async (event) => {
     }
 
     console.log('Picnic response status:', response.status);
-    console.log('Picnic response body:', JSON.stringify(responseBody).slice(0, 500));
-    console.log('Picnic auth header returned:', responseHeaders['x-picnic-auth'] || 'NONE');
+    console.log('Picnic response body:', JSON.stringify(responseBody).slice(0, 300));
 
     return {
       statusCode: response.status,
