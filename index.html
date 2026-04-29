@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Semaine — Planificateur de repas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAFAF8;
+      --bg2: #F2EFE9;
+      --bg3: #E8E3DA;
+      --bg4: #DDD7CB;
+      --cream: #C8A96E;
+      --cream2: #A8853E;
+      --text: #1A1612;
+      --text2: #6B5F4E;
+      --text3: #A89880;
+      --border: rgba(26,22,18,0.08);
+      --border2: rgba(26,22,18,0.16);
+      --bistrot: #B5341F;
+      --street: #D4620A;
+      --saison: #3A7D44;
+      --rapide: #1A6B8A;
+      --healthy: #6B3A8A;
+      --radius: 10px;
+      --radius-lg: 16px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── HEADER ── */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+    }
+    .app-logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+    .app-logo span { color: var(--cream); }
+    .btn-settings {
+      width: 36px; height: 36px;
+      border: 1px solid var(--border2);
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      transition: background 0.15s;
+    }
+    .btn-settings:hover { background: var(--bg2); }
+
+    /* ── TABS ── */
+    .tabs-bar {
+      display: flex;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex: 1;
+      min-width: 80px;
+      padding: 14px 12px 12px;
+      border: none;
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text3);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--cream);
+    }
+    .tab-btn .tab-icon { display: block; font-size: 1.2rem; margin-bottom: 2px; }
+
+    /* ── MAIN CONTENT ── */
+    .main {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 24px 16px 100px;
+    }
+
+    /* ── SECTION TITLES ── */
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 16px;
+      letter-spacing: -0.02em;
+    }
+    .section-sub {
+      font-size: 0.82rem;
+      color: var(--text3);
+      margin-top: -10px;
+      margin-bottom: 16px;
+    }
+
+    /* ── STYLE SELECTOR ── */
+    .style-selector {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .style-btn {
+      padding: 8px 14px;
+      border-radius: 50px;
+      border: 1.5px solid var(--border2);
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--text2);
+    }
+    .style-btn:hover { background: var(--bg2); }
+    .style-btn.active { border-color: transparent; color: #fff; }
+    .style-btn[data-style="bistrot"].active { background: var(--bistrot); }
+    .style-btn[data-style="street"].active { background: var(--street); }
+    .style-btn[data-style="saison"].active { background: var(--saison); }
+    .style-btn[data-style="rapide"].active { background: var(--rapide); }
+    .style-btn[data-style="healthy"].active { background: var(--healthy); }
+
+    /* ── SEARCH BOX ── */
+    .search-box {
+      background: var(--bg2);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    .search-box label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text2);
+      display: block;
+      margin-bottom: 8px;
+    }
+    .search-row {
+      display: flex;
+      gap: 8px;
+    }
+    .input-text {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border2);
+      border-radius: var(--radius);
+      background: var(--bg);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input-text:focus { border-color: var(--cream); }
+    .input-text::placeholder { color: var(--text3); }
+
+    /* ── BUTTONS ── */
+    .btn-primary {
+      padding: 10px 18px;
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn-primary:hover { opacity: 0.85; }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary.cream { background: var(--cream); color: #fff; }
+    .btn-primary.outline {
+      background: transparent;
+      color: var(--text);
+      border: 1.5px solid var(--border2);
+    }
+    .btn-primary.outline:hover { background: var(--bg2); }
+    .btn-primary.danger { background: #c0392b; }
+    .btn-sm {
+      padding: 7px 13px;
+      font-size: 0.78rem;
+    }
+    .btn-icon {
+      width: 32px; height: 32px;
+      border: 1px solid var(--border2);
+      background: transparent;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 0.9rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+    }
+    .btn-icon:hover { background: var(--bg3); }
+
+    /* ── RECIPE CARDS ── */
+    .recipes-grid {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .recipe-card {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      position: relative;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .recipe-card:hover { border-color: var(--border2); box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .recipe-card.selected { border-color: var(--cream); background: #FDF8F0; }
+    .recipe-card-check {
+      position: absolute;
+      top: 14px; right: 14px;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem;
+      transition: all 0.15s;
+      background: var(--bg);
+    }
+    .recipe-card.selected .recipe-card-check {
+      background: var(--cream);
+      border-color: var(--cream);
+      color: #fff;
+    }
+    .recipe-card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+      padding-right: 32px;
+      line-height: 1.3;
+    }
+    .recipe-card-desc {
+      font-size: 0.82rem;
+      color: var(--text2);
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+    .recipe-card-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 50px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .badge.bistrot { background: #FBECE9; color: var(--bistrot); }
+    .badge.street { background: #FEF0E6; color: var(--street); }
+    .badge.saison { background: #EBF4EC; color: var(--saison); }
+    .badge.rapide { background: #E6F2F6; color: var(--rapide); }
+    .badge.healthy { background: #F0EBF6; color: var(--healthy); }
+    .badge.neutral { background: var(--bg3); color: var(--text2); }
+    .time-chip {
+      font-size: 0.75rem;
+      color: var(--text3);
+      display: flex; align-items: center; gap: 3px;
+    }
+    .btn-fav {
+      margin-left: auto;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 1.1rem;
+      opacity: 0.5;
+      transition: opacity 0.15s;
+      padding: 0;
+    }
+    .btn-fav:hover, .btn-fav.active { opacity: 1; }
+
+    /* ── ACTIONS ROW ── */
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    /* ── DIVIDER ── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 24px 0;
+    }
+
+    /* ── MENU CARDS ── */
+    .menu-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .menu-card {
+      background: var(--bg2);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .menu-card-info { flex: 1; min-width: 0; }
+    .menu-card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .menu-card-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .persons-chip {
+      font-size: 0.73rem;
+      color: var(--text3);
+      background: var(--bg3);
+      padding: 2px 8px;
+      border-radius: 50px;
+    }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text3);
+    }
+    .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 12px; }
+    .empty-state p { font-size: 0.88rem; line-height: 1.6; }
+
+    /* ── INGREDIENTS (Courses) ── */
+    .rayon-section { margin-bottom: 24px; }
+    .rayon-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .rayon-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .rayon-count {
+      font-size: 0.75rem;
+      color: var(--text3);
+      background: var(--bg3);
+      padding: 2px 8px;
+      border-radius: 50px;
+    }
+    .ingredient-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      background: var(--bg2);
+      border-radius: var(--radius);
+      margin-bottom: 6px;
+      transition: opacity 0.2s;
+    }
+    .ingredient-item.checked { opacity: 0.4; }
+    .ingredient-item.checked .ingr-name { text-decoration: line-through; }
+    .custom-checkbox {
+      width: 18px; height: 18px;
+      border: 1.5px solid var(--border2);
+      border-radius: 5px;
+      background: var(--bg);
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.65rem;
+      transition: all 0.15s;
+    }
+    .custom-checkbox.checked { background: var(--cream); border-color: var(--cream); color: #fff; }
+    .ingr-name { flex: 1; font-size: 0.88rem; color: var(--text); }
+    .ingr-qty { font-size: 0.8rem; color: var(--text3); white-space: nowrap; }
+
+    /* ── PROGRESS BAR ── */
+    .progress-wrap {
+      background: var(--bg3);
+      border-radius: 50px;
+      height: 6px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--cream);
+      border-radius: 50px;
+      transition: width 0.3s ease;
+    }
+    .progress-label { font-size: 0.78rem; color: var(--text3); text-align: center; }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(26,22,18,0.45);
+      z-index: 200;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--bg);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      width: 100%;
+      max-width: 420px;
+      max-height: 90vh;
+      overflow-y: auto;
+      transform: translateY(12px);
+      transition: transform 0.2s;
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+    .form-group { margin-bottom: 16px; }
+    .form-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text2);
+      margin-bottom: 6px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border2);
+      border-radius: var(--radius);
+      background: var(--bg2);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-input:focus { border-color: var(--cream); }
+    .form-select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border2);
+      border-radius: var(--radius);
+      background: var(--bg2);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      color: var(--text);
+      outline: none;
+      appearance: none;
+      cursor: pointer;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 20px;
+      justify-content: flex-end;
+    }
+
+    /* ── TOAST ── */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 300;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+    .toast {
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 20px;
+      border-radius: 50px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      white-space: nowrap;
+      animation: toastIn 0.25s ease, toastOut 0.25s ease 2.25s forwards;
+      max-width: calc(100vw - 48px);
+      white-space: normal;
+      text-align: center;
+    }
+    .toast.success { background: var(--saison); }
+    .toast.error { background: var(--bistrot); }
+    @keyframes toastIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes toastOut { from { opacity:1; } to { opacity:0; } }
+
+    /* ── LOADING ── */
+    .loading-dots {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .loading-dots span {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--cream);
+      animation: dot 1.2s ease-in-out infinite;
+    }
+    .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes dot { 0%,80%,100%{transform:scale(0.6);opacity:0.4} 40%{transform:scale(1);opacity:1} }
+    .loading-state {
+      text-align: center;
+      padding: 32px;
+      color: var(--text3);
+    }
+    .loading-state p { font-size: 0.85rem; margin-top: 10px; }
+
+    /* ── RECETTE DÉTAILLÉE ── */
+    .recipe-detail {
+      background: var(--bg2);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-top: 12px;
+    }
+    .recipe-detail-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text2);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .recipe-ingr-list {
+      list-style: none;
+      margin-bottom: 16px;
+    }
+    .recipe-ingr-list li {
+      padding: 5px 0;
+      font-size: 0.85rem;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+    }
+    .recipe-ingr-list li:last-child { border-bottom: none; }
+    .recipe-steps {
+      counter-reset: step;
+      list-style: none;
+    }
+    .recipe-steps li {
+      counter-increment: step;
+      padding: 10px 0 10px 36px;
+      position: relative;
+      font-size: 0.85rem;
+      color: var(--text);
+      line-height: 1.6;
+      border-bottom: 1px solid var(--border);
+    }
+    .recipe-steps li:last-child { border-bottom: none; }
+    .recipe-steps li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 10px;
+      width: 22px; height: 22px;
+      background: var(--cream);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    /* ── HISTORY ── */
+    .history-card {
+      background: var(--bg2);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 8px;
+    }
+    .history-date { font-size: 0.75rem; color: var(--text3); margin-bottom: 4px; }
+    .history-meals { font-size: 0.82rem; color: var(--text2); line-height: 1.5; }
+
+    /* ── PERSONS SELECTOR ── */
+    .persons-selector { display: flex; gap: 8px; flex-wrap: wrap; }
+    .persons-btn {
+      padding: 8px 16px;
+      border: 1.5px solid var(--border2);
+      border-radius: var(--radius);
+      background: transparent;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--text2);
+    }
+    .persons-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+    /* ── ADD EXTRAS ── */
+    .extras-row { display: flex; gap: 8px; margin-bottom: 16px; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 500px) {
+      .main { padding: 16px 12px 100px; }
+      .style-selector { gap: 6px; }
+      .style-btn { padding: 7px 11px; font-size: 0.75rem; }
+    }
+
+    /* ── ACCORDION ── */
+    .accordion-trigger {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 14px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+    }
+    .accordion-arrow { transition: transform 0.2s; color: var(--text3); }
+    .accordion-trigger.open .accordion-arrow { transform: rotate(180deg); }
+    .accordion-body { display: none; }
+    .accordion-body.open { display: block; }
+
+    /* ── SETTINGS NOTE ── */
+    .settings-note {
+      font-size: 0.75rem;
+      color: var(--text3);
+      text-align: center;
+      margin-top: 16px;
+      line-height: 1.5;
+    }
+
+    /* ── MANUAL FALLBACK ── */
+    .json-fallback { display: none; }
+    .json-fallback textarea {
+      width: 100%;
+      height: 150px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      padding: 10px;
+      border: 1.5px solid var(--border2);
+      border-radius: var(--radius);
+      background: var(--bg2);
+      color: var(--text);
+      outline: none;
+      resize: vertical;
+    }
+
+    /* ── PICNIC PROGRESS ── */
+    .picnic-progress {
+      background: var(--bg2);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .picnic-status {
+      font-size: 0.82rem;
+      color: var(--text2);
+      margin-bottom: 10px;
+    }
+
+    /* ── TABS (hidden) ── */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── PICKER MODAL RECIPES ── */
+    .picker-list { display: flex; flex-direction: column; gap: 6px; max-height: 300px; overflow-y: auto; }
+    .picker-item {
+      padding: 10px 14px;
+      background: var(--bg2);
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: background 0.15s;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .picker-item:hover { background: var(--bg3); }
+    .picker-item input[type="radio"] { accent-color: var(--cream); }
+    .picker-or { text-align: center; font-size: 0.78rem; color: var(--text3); margin: 12px 0; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="app-logo">La<span>·</span>Semaine</div>
+  <button class="btn-settings" onclick="openSettings()" title="Réglages">⚙️</button>
+</header>
+
+<!-- TABS -->
+<nav class="tabs-bar">
+  <button class="tab-btn active" onclick="switchTab('recettes')" id="tab-recettes">
+    <span class="tab-icon">🍽</span>Recettes
+  </button>
+  <button class="tab-btn" onclick="switchTab('menu')" id="tab-menu">
+    <span class="tab-icon">📋</span>Menu
+  </button>
+  <button class="tab-btn" onclick="switchTab('detail')" id="tab-detail">
+    <span class="tab-icon">👨‍🍳</span>Recettes du menu
+  </button>
+  <button class="tab-btn" onclick="switchTab('courses')" id="tab-courses">
+    <span class="tab-icon">🛒</span>Courses
+  </button>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+  <!-- ╔══ TAB: RECETTES ══╗ -->
+  <div class="tab-panel active" id="panel-recettes">
+
+    <h2 class="section-title">Idées de recettes</h2>
+
+    <!-- Style selector -->
+    <div class="style-selector">
+      <button class="style-btn active" data-style="bistrot" onclick="selectStyle('bistrot')">🍷 Bistrot</button>
+      <button class="style-btn" data-style="street" onclick="selectStyle('street')">🌮 Street Food</button>
+      <button class="style-btn" data-style="saison" onclick="selectStyle('saison')">🌿 De saison</button>
+      <button class="style-btn" data-style="rapide" onclick="selectStyle('rapide')">⚡ Rapide</button>
+      <button class="style-btn" data-style="healthy" onclick="selectStyle('healthy')">💚 Healthy</button>
+    </div>
+
+    <!-- Search by ingredient -->
+    <div class="search-box">
+      <label>Un ingrédient → des idées de recettes</label>
+      <div class="search-row">
+        <input type="text" class="input-text" id="ingredient-search" placeholder="Ex : poulet, asperges, lentilles..." onkeydown="if(event.key==='Enter')searchByIngredient()" />
+        <button class="btn-primary" onclick="searchByIngredient()">Chercher</button>
+      </div>
+    </div>
+
+    <!-- Suggestions -->
+    <div class="actions-row">
+      <button class="btn-primary outline" onclick="loadSuggestions()">↻ Nouvelles idées</button>
+      <button class="btn-primary cream" onclick="addSelectedToMenu()">+ Ajouter au menu</button>
+    </div>
+
+    <div id="suggestions-loading" class="loading-state" style="display:none">
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+      <p id="loading-msg">Génération des recettes…</p>
+    </div>
+
+    <div class="recipes-grid" id="suggestions-grid"></div>
+
+    <!-- Mes favoris -->
+    <hr class="divider" />
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <h2 class="section-title" style="margin-bottom:0">Mes favoris</h2>
+      <button class="btn-primary btn-sm outline" onclick="openAddFavModal()">+ Ajouter</button>
+    </div>
+    <div id="favorites-list"></div>
+  </div>
+
+  <!-- ╔══ TAB: MENU ══╗ -->
+  <div class="tab-panel" id="panel-menu">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <h2 class="section-title" style="margin-bottom:0">Mon menu</h2>
+      <button class="btn-primary cream btn-sm" onclick="openAddMealModal()">+ Ajouter un repas</button>
+    </div>
+
+    <div id="menu-list"></div>
+
+    <div class="actions-row" style="margin-top:16px">
+      <button class="btn-primary" onclick="generateShoppingList()">🛒 Générer les courses →</button>
+      <button class="btn-primary outline" onclick="saveMenu()">💾 Sauvegarder</button>
+      <button class="btn-primary outline danger" onclick="clearMenu()">✕ Effacer</button>
+    </div>
+
+    <hr class="divider" />
+    <h3 class="section-title" style="font-size:1rem">Historique des menus</h3>
+    <div id="menu-history"></div>
+  </div>
+
+  <!-- ╔══ TAB: DETAIL ══╗ -->
+  <div class="tab-panel" id="panel-detail">
+    <h2 class="section-title">Recettes du menu</h2>
+    <p class="section-sub">Cliquez sur "Voir la recette" pour générer les instructions complètes.</p>
+    <div id="detail-list"></div>
+  </div>
+
+  <!-- ╔══ TAB: COURSES ══╗ -->
+  <div class="tab-panel" id="panel-courses">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <h2 class="section-title" style="margin-bottom:0">Liste de courses</h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn-icon" onclick="copyShoppingList()" title="Copier">📋</button>
+      </div>
+    </div>
+
+    <div id="courses-loading" class="loading-state" style="display:none">
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+      <p>Génération de la liste…</p>
+    </div>
+
+    <!-- Fallback JSON manuel -->
+    <div class="json-fallback" id="json-fallback">
+      <p style="font-size:0.82rem;color:var(--text2);margin-bottom:8px">Collez le JSON ici pour charger manuellement :</p>
+      <textarea id="json-fallback-input" placeholder='[{"name":"Tomates","quantity":"400","unit":"g","rayon":"Fruits & Légumes"}]'></textarea>
+      <button class="btn-primary btn-sm" style="margin-top:8px" onclick="loadJsonFallback()">Charger</button>
+    </div>
+
+    <!-- Ajouter article divers -->
+    <div class="extras-row">
+      <input type="text" class="input-text" id="extra-input" placeholder="Ajouter un article…" onkeydown="if(event.key==='Enter')addExtra()" />
+      <button class="btn-primary btn-sm" onclick="addExtra()">+ Ajouter</button>
+    </div>
+
+    <div id="ingredients-list"></div>
+
+    <!-- Picnic section -->
+    <hr class="divider" />
+    <div id="picnic-progress-wrap" style="display:none" class="picnic-progress">
+      <div class="picnic-status" id="picnic-status">Connexion à Picnic…</div>
+      <div class="progress-wrap"><div class="progress-bar" id="picnic-bar" style="width:0%"></div></div>
+      <div class="progress-label" id="picnic-label"></div>
+    </div>
+    <button class="btn-primary" style="width:100%" onclick="sendToPicnic()">🛒 Envoyer sur Picnic</button>
+  </div>
+
+</main>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ╔══════════════════════╗ -->
+<!-- ║   MODALS             ║ -->
+<!-- ╚══════════════════════╝ -->
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settings-modal" onclick="closeModalOnOverlay(event, 'settings-modal')">
+  <div class="modal">
+    <div class="modal-title">⚙️ Réglages</div>
+    <div class="form-group">
+      <label class="form-label">Clé API Claude</label>
+      <input type="password" class="form-input" id="s-apikey" placeholder="sk-ant-..." />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email Picnic</label>
+      <input type="text" class="form-input" id="s-picnic-email" placeholder="email@example.com" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Mot de passe Picnic</label>
+      <input type="password" class="form-input" id="s-picnic-pwd" placeholder="••••••••" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nombre de personnes par défaut</label>
+      <select class="form-select" id="s-persons">
+        <option value="2">2 personnes</option>
+        <option value="4">4 personnes</option>
+        <option value="6">6 personnes</option>
+        <option value="8">8 personnes</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary outline" onclick="closeModal('settings-modal')">Annuler</button>
+      <button class="btn-primary cream" onclick="saveSettings()">Sauvegarder</button>
+    </div>
+    <p class="settings-note">🔒 Toutes vos données sont stockées localement sur votre appareil.</p>
+  </div>
+</div>
+
+<!-- ADD FAV MODAL -->
+<div class="modal-overlay" id="fav-modal" onclick="closeModalOnOverlay(event, 'fav-modal')">
+  <div class="modal">
+    <div class="modal-title">❤️ Ajouter un favori</div>
+    <div class="form-group">
+      <label class="form-label">Nom de la recette</label>
+      <input type="text" class="form-input" id="fav-name" placeholder="Ex : Blanquette de veau" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Style</label>
+      <select class="form-select" id="fav-style">
+        <option value="bistrot">🍷 Bistrot</option>
+        <option value="street">🌮 Street Food</option>
+        <option value="saison">🌿 De saison</option>
+        <option value="rapide">⚡ Rapide</option>
+        <option value="healthy">💚 Healthy</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Description (optionnel)</label>
+      <input type="text" class="form-input" id="fav-desc" placeholder="Brève description…" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Durée estimée</label>
+      <input type="text" class="form-input" id="fav-time" placeholder="Ex : 30 min" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary outline" onclick="closeModal('fav-modal')">Annuler</button>
+      <button class="btn-primary cream" onclick="saveFav()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD MEAL MODAL (picker) -->
+<div class="modal-overlay" id="meal-modal" onclick="closeModalOnOverlay(event, 'meal-modal')">
+  <div class="modal">
+    <div class="modal-title">+ Ajouter un repas</div>
+    <div class="form-group">
+      <label class="form-label">Choisir parmi mes favoris</label>
+      <div class="picker-list" id="fav-picker"></div>
+    </div>
+    <div class="picker-or">— ou —</div>
+    <div class="form-group">
+      <label class="form-label">Saisir un repas libre</label>
+      <input type="text" class="form-input" id="meal-free-input" placeholder="Ex : Soupe de lentilles corail" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Style (si saisie libre)</label>
+      <select class="form-select" id="meal-free-style">
+        <option value="">— Aucun —</option>
+        <option value="bistrot">🍷 Bistrot</option>
+        <option value="street">🌮 Street Food</option>
+        <option value="saison">🌿 De saison</option>
+        <option value="rapide">⚡ Rapide</option>
+        <option value="healthy">💚 Healthy</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nombre de personnes</label>
+      <div class="persons-selector" id="modal-persons-selector">
+        <button class="persons-btn active" data-n="2" onclick="selectPersons(2)">2</button>
+        <button class="persons-btn" data-n="4" onclick="selectPersons(4)">4</button>
+        <button class="persons-btn" data-n="6" onclick="selectPersons(6)">6</button>
+        <button class="persons-btn" data-n="8" onclick="selectPersons(8)">8</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-primary outline" onclick="closeModal('meal-modal')">Annuler</button>
+      <button class="btn-primary cream" onclick="confirmAddMeal()">Ajouter au menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ================================================================
+//  STATE
+// ================================================================
+const DEFAULT_STATE = {
+  apiKey: '',
+  picnicEmail: '',
+  picnicPassword: '',
+  defaultPersons: 2,
+  myRecipes: [],
+  menu: [],
+  menuHistory: [],
+  ingredients: [],
+  extras: [],
+  ingredientRemoved: {}
+};
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('la-semaine');
+    return saved ? { ...DEFAULT_STATE, ...JSON.parse(saved) } : { ...DEFAULT_STATE };
+  } catch { return { ...DEFAULT_STATE }; }
+}
+
+function saveState() {
+  localStorage.setItem('la-semaine', JSON.stringify(state));
+}
+
+let state = loadState();
+let currentStyle = 'bistrot';
+let selectedRecipes = new Set();
+let picnicToken = localStorage.getItem('picnic-token') || '';
+let modalPersons = state.defaultPersons || 2;
+let selectedFavId = null;
+
+// ================================================================
+//  TABS
+// ================================================================
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+
+  if (tab === 'menu') renderMenu();
+  if (tab === 'detail') renderDetail();
+  if (tab === 'courses') renderIngredients();
+  if (tab === 'recettes') renderFavorites();
+}
+
+// ================================================================
+//  STYLE SELECTOR
+// ================================================================
+function selectStyle(style) {
+  currentStyle = style;
+  document.querySelectorAll('.style-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.style === style);
+  });
+}
+
+const STYLE_LABELS = {
+  bistrot: 'Bistrot (inspiré Philippe Etchebest : sauces, mijotés, terroir français)',
+  street: 'Street Food (bowls, wraps, tacos, burgers, noodles)',
+  saison: 'De saison (produits frais de saison)',
+  rapide: 'Rapide (plats prêts en moins de 20 minutes)',
+  healthy: 'Healthy (équilibré, léger, peu de matières grasses)'
+};
+
+function getSeason() {
+  const m = new Date().getMonth();
+  if (m >= 2 && m <= 4) return 'printemps';
+  if (m >= 5 && m <= 7) return 'été';
+  if (m >= 8 && m <= 10) return 'automne';
+  return 'hiver';
+}
+
+// ================================================================
+//  CLAUDE API
+// ================================================================
+async function callClaude(prompt, maxTokens = 1500) {
+  if (!state.apiKey) {
+    showToast('Clé API Claude manquante — ouvre les réglages ⚙️', 'error');
+    throw new Error('no-api-key');
+  }
+  const res = await fetch('/.netlify/functions/claude', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': state.apiKey },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: maxTokens,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!res.ok) throw new Error('Claude API error ' + res.status);
+  const data = await res.json();
+  return data.content?.[0]?.text || '';
+}
+
+function parseJSON(text) {
+  const clean = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+  return JSON.parse(clean);
+}
+
+// ================================================================
+//  SUGGESTIONS
+// ================================================================
+async function loadSuggestions(ingredient = null) {
+  const grid = document.getElementById('suggestions-grid');
+  const loading = document.getElementById('suggestions-loading');
+  const msgEl = document.getElementById('loading-msg');
+
+  grid.innerHTML = '';
+  loading.style.display = 'block';
+  selectedRecipes.clear();
+
+  const season = getSeason();
+  let prompt;
+  if (ingredient) {
+    msgEl.textContent = `Recherche de recettes avec "${ingredient}"…`;
+    prompt = `Tu es chef cuisinier. Style : ${STYLE_LABELS[currentStyle]}. Saison : ${season}. Ingrédient principal : ${ingredient}.
+Propose 5 recettes de dîner pour 2 personnes à base de cet ingrédient.
+Réponds UNIQUEMENT en JSON valide sans markdown, sans explication :
+[{"name":"Nom","desc":"Description appétissante en 1-2 phrases","style":"${currentStyle}","time":"35 min"}]`;
+  } else {
+    msgEl.textContent = 'Génération des recettes…';
+    prompt = `Tu es chef cuisinier. Style : ${STYLE_LABELS[currentStyle]}. Saison actuelle : ${season}.
+Propose 6 recettes de dîner pour 2 personnes.
+Réponds UNIQUEMENT en JSON valide sans markdown, sans explication :
+[{"name":"Nom","desc":"Description appétissante en 1-2 phrases","style":"${currentStyle}","time":"35 min"}]`;
+  }
+
+  try {
+    const text = await callClaude(prompt, 1500);
+    const recipes = parseJSON(text);
+    loading.style.display = 'none';
+    renderSuggestions(recipes);
+  } catch (e) {
+    loading.style.display = 'none';
+    if (e.message !== 'no-api-key') showToast('Erreur de génération — réessaye', 'error');
+  }
+}
+
+async function searchByIngredient() {
+  const val = document.getElementById('ingredient-search').value.trim();
+  if (!val) { showToast('Saisis un ingrédient', 'error'); return; }
+  await loadSuggestions(val);
+}
+
+function renderSuggestions(recipes) {
+  const grid = document.getElementById('suggestions-grid');
+  if (!recipes.length) {
+    grid.innerHTML = '<p style="color:var(--text3);font-size:0.85rem">Aucune recette générée.</p>';
+    return;
+  }
+  grid.innerHTML = recipes.map((r, i) => recipeCardHTML(r, i, 'suggestion')).join('');
+}
+
+function recipeCardHTML(r, id, type) {
+  const styleKey = r.style || currentStyle;
+  return `<div class="recipe-card" id="rcard-${type}-${id}" onclick="toggleCard('${type}', ${id})">
+    <div class="recipe-card-check" id="rcheck-${type}-${id}">✓</div>
+    <div class="recipe-card-title">${escHtml(r.name)}</div>
+    <div class="recipe-card-desc">${escHtml(r.desc || '')}</div>
+    <div class="recipe-card-meta">
+      <span class="badge ${styleKey}">${styleEmoji(styleKey)} ${styleKey}</span>
+      ${r.time ? `<span class="time-chip">⏱ ${escHtml(r.time)}</span>` : ''}
+      <button class="btn-fav ${isFav(r.name) ? 'active' : ''}" onclick="event.stopPropagation();toggleFav(${JSON.stringify(r)}, this)">${isFav(r.name) ? '❤️' : '🤍'}</button>
+    </div>
+  </div>`;
+}
+
+function toggleCard(type, id) {
+  const key = `${type}-${id}`;
+  const card = document.getElementById(`rcard-${type}-${id}`);
+  if (selectedRecipes.has(key)) {
+    selectedRecipes.delete(key);
+    card.classList.remove('selected');
+  } else {
+    selectedRecipes.add(key);
+    card.classList.add('selected');
+  }
+}
+
+function addSelectedToMenu() {
+  if (selectedRecipes.size === 0) {
+    showToast('Sélectionne au moins une recette', 'error');
+    return;
+  }
+  // get selected recipe data
+  let added = 0;
+  selectedRecipes.forEach(key => {
+    const [type, id] = key.split('-');
+    const card = document.getElementById(`rcard-${key}`);
+    if (!card) return;
+    const title = card.querySelector('.recipe-card-title')?.textContent || 'Repas';
+    const styleEl = card.querySelector('.badge');
+    const styleKey = styleEl ? [...styleEl.classList].find(c => ['bistrot','street','saison','rapide','healthy'].includes(c)) : '';
+    state.menu.push({ id: Date.now() + Math.random(), name: title, style: styleKey, persons: state.defaultPersons });
+    added++;
+  });
+  saveState();
+  selectedRecipes.clear();
+  document.querySelectorAll('.recipe-card').forEach(c => c.classList.remove('selected'));
+  showToast(`${added} recette(s) ajoutée(s) au menu ✓`, 'success');
+}
+
+// ================================================================
+//  FAVORITES
+// ================================================================
+function isFav(name) {
+  return state.myRecipes.some(r => r.name === name);
+}
+
+function toggleFav(recipe, btn) {
+  const idx = state.myRecipes.findIndex(r => r.name === recipe.name);
+  if (idx >= 0) {
+    state.myRecipes.splice(idx, 1);
+    btn.textContent = '🤍';
+    btn.classList.remove('active');
+    showToast('Retiré des favoris');
+  } else {
+    state.myRecipes.push({ ...recipe, id: Date.now() });
+    btn.textContent = '❤️';
+    btn.classList.add('active');
+    showToast('Ajouté aux favoris ❤️', 'success');
+  }
+  saveState();
+  renderFavorites();
+}
+
+function openAddFavModal() {
+  document.getElementById('fav-name').value = '';
+  document.getElementById('fav-desc').value = '';
+  document.getElementById('fav-time').value = '';
+  openModal('fav-modal');
+}
+
+function saveFav() {
+  const name = document.getElementById('fav-name').value.trim();
+  if (!name) { showToast('Saisis un nom', 'error'); return; }
+  state.myRecipes.push({
+    id: Date.now(),
+    name,
+    style: document.getElementById('fav-style').value,
+    desc: document.getElementById('fav-desc').value.trim(),
+    time: document.getElementById('fav-time').value.trim()
+  });
+  saveState();
+  closeModal('fav-modal');
+  renderFavorites();
+  showToast('Recette ajoutée ❤️', 'success');
+}
+
+function deleteFav(id) {
+  state.myRecipes = state.myRecipes.filter(r => r.id !== id);
+  saveState();
+  renderFavorites();
+}
+
+function addFavToMenu(recipe) {
+  state.menu.push({ id: Date.now(), name: recipe.name, style: recipe.style, persons: state.defaultPersons });
+  saveState();
+  showToast(`"${recipe.name}" ajouté au menu ✓`, 'success');
+}
+
+function renderFavorites() {
+  const el = document.getElementById('favorites-list');
+  if (!state.myRecipes.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🤍</div><p>Aucun favori encore.<br>Clique sur 🤍 sur une recette ou ajoute-en une manuellement.</p></div>`;
+    return;
+  }
+  el.innerHTML = state.myRecipes.map(r => `
+    <div class="recipe-card" style="margin-bottom:10px">
+      <div class="recipe-card-title">${escHtml(r.name)}</div>
+      ${r.desc ? `<div class="recipe-card-desc">${escHtml(r.desc)}</div>` : ''}
+      <div class="recipe-card-meta" style="margin-top:8px">
+        ${r.style ? `<span class="badge ${r.style}">${styleEmoji(r.style)} ${r.style}</span>` : ''}
+        ${r.time ? `<span class="time-chip">⏱ ${escHtml(r.time)}</span>` : ''}
+        <div style="margin-left:auto;display:flex;gap:6px">
+          <button class="btn-primary btn-sm outline" onclick="addFavToMenu(${JSON.stringify(r).replace(/"/g, '&quot;')})">+ Menu</button>
+          <button class="btn-icon" onclick="deleteFav(${r.id})" title="Supprimer">🗑</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ================================================================
+//  MENU
+// ================================================================
+function openAddMealModal() {
+  modalPersons = state.defaultPersons || 2;
+  selectedFavId = null;
+  document.getElementById('meal-free-input').value = '';
+  document.getElementById('meal-free-style').value = '';
+  // populate persons selector
+  document.querySelectorAll('.persons-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.n) === modalPersons);
+  });
+  // populate fav picker
+  const picker = document.getElementById('fav-picker');
+  if (!state.myRecipes.length) {
+    picker.innerHTML = '<p style="font-size:0.8rem;color:var(--text3)">Aucun favori — saisis un repas ci-dessous.</p>';
+  } else {
+    picker.innerHTML = state.myRecipes.map(r => `
+      <label class="picker-item">
+        <input type="radio" name="fav-pick" value="${r.id}" onchange="selectedFavId=${r.id}" />
+        <span style="flex:1">${escHtml(r.name)}</span>
+        ${r.style ? `<span class="badge ${r.style}">${styleEmoji(r.style)}</span>` : ''}
+      </label>
+    `).join('');
+  }
+  openModal('meal-modal');
+}
+
+function selectPersons(n) {
+  modalPersons = n;
+  document.querySelectorAll('.persons-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.n) === n);
+  });
+}
+
+function confirmAddMeal() {
+  let name, style;
+  // Check if a fav was picked
+  const picked = document.querySelector('input[name="fav-pick"]:checked');
+  if (picked) {
+    const fav = state.myRecipes.find(r => r.id == picked.value);
+    if (fav) { name = fav.name; style = fav.style; }
+  }
+  if (!name) {
+    name = document.getElementById('meal-free-input').value.trim();
+    style = document.getElementById('meal-free-style').value;
+  }
+  if (!name) { showToast('Choisis ou saisis un repas', 'error'); return; }
+  state.menu.push({ id: Date.now(), name, style, persons: modalPersons });
+  saveState();
+  closeModal('meal-modal');
+  renderMenu();
+  showToast(`"${name}" ajouté ✓`, 'success');
+}
+
+function removeFromMenu(id) {
+  state.menu = state.menu.filter(m => m.id !== id);
+  saveState();
+  renderMenu();
+}
+
+function renderMenu() {
+  const el = document.getElementById('menu-list');
+  if (!state.menu.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><p>Ton menu est vide.<br>Ajoute des repas depuis les recettes ou ici.</p></div>`;
+  } else {
+    el.innerHTML = `<div class="menu-list">${state.menu.map(m => `
+      <div class="menu-card">
+        <div class="menu-card-info">
+          <div class="menu-card-title">${escHtml(m.name)}</div>
+          <div class="menu-card-meta">
+            ${m.style ? `<span class="badge ${m.style}">${styleEmoji(m.style)} ${m.style}</span>` : ''}
+            <span class="persons-chip">👥 ${m.persons} pers.</span>
+          </div>
+        </div>
+        <button class="btn-icon" onclick="removeFromMenu(${m.id})" title="Supprimer">✕</button>
+      </div>
+    `).join('')}</div>`;
+  }
+  renderMenuHistory();
+}
+
+function saveMenu() {
+  if (!state.menu.length) { showToast('Le menu est vide', 'error'); return; }
+  if (!state.menuHistory) state.menuHistory = [];
+  state.menuHistory.unshift({ date: new Date().toLocaleDateString('fr-FR'), meals: state.menu.map(m => m.name) });
+  if (state.menuHistory.length > 10) state.menuHistory = state.menuHistory.slice(0, 10);
+  saveState();
+  showToast('Menu sauvegardé ✓', 'success');
+  renderMenuHistory();
+}
+
+function clearMenu() {
+  if (!state.menu.length) return;
+  state.menu = [];
+  saveState();
+  renderMenu();
+  showToast('Menu effacé');
+}
+
+function renderMenuHistory() {
+  const el = document.getElementById('menu-history');
+  if (!state.menuHistory?.length) {
+    el.innerHTML = '<p style="font-size:0.82rem;color:var(--text3)">Aucun menu sauvegardé.</p>';
+    return;
+  }
+  el.innerHTML = state.menuHistory.map(h => `
+    <div class="history-card">
+      <div class="history-date">📅 ${h.date}</div>
+      <div class="history-meals">${h.meals.join(' · ')}</div>
+    </div>
+  `).join('');
+}
+
+// ================================================================
+//  DETAIL (Recettes du menu)
+// ================================================================
+function renderDetail() {
+  const el = document.getElementById('detail-list');
+  if (!state.menu.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">👨‍🍳</div><p>Ajoute des repas dans l'onglet Menu pour voir leurs recettes.</p></div>`;
+    return;
+  }
+  el.innerHTML = state.menu.map((m, i) => `
+    <div style="border:1.5px solid var(--border);border-radius:var(--radius-lg);padding:16px;margin-bottom:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div>
+          <div style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:600;color:var(--text)">${escHtml(m.name)}</div>
+          <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">
+            ${m.style ? `<span class="badge ${m.style}">${styleEmoji(m.style)} ${m.style}</span>` : ''}
+            <span class="persons-chip">👥 ${m.persons} pers.</span>
+          </div>
+        </div>
+        <button class="btn-primary btn-sm outline" onclick="loadRecipeDetail(${i})">Voir la recette ↓</button>
+      </div>
+      <div class="accordion-body" id="recipe-detail-${i}"></div>
+    </div>
+  `).join('');
+}
+
+async function loadRecipeDetail(i) {
+  const m = state.menu[i];
+  const detailEl = document.getElementById(`recipe-detail-${i}`);
+
+  if (detailEl.classList.contains('open')) {
+    detailEl.classList.remove('open');
+    return;
+  }
+
+  detailEl.innerHTML = `<div class="loading-state" style="padding:20px"><div class="loading-dots"><span></span><span></span><span></span></div><p>Génération de la recette…</p></div>`;
+  detailEl.classList.add('open');
+
+  const styleDesc = STYLE_LABELS[m.style] || m.style || '';
+  const prompt = `Tu es chef cuisinier ${styleDesc ? `spécialisé ${styleDesc}` : ''}. Donne la recette complète de : ${m.name} pour ${m.persons} personnes.
+Réponds en JSON valide sans markdown :
+{"ingredients":[{"name":"Beurre","quantity":"50","unit":"g"}],"steps":["Étape 1...","Étape 2..."]}`;
+
+  try {
+    const text = await callClaude(prompt, 2000);
+    const recipe = parseJSON(text);
+    detailEl.innerHTML = `
+      <div class="recipe-detail" style="margin-top:14px">
+        <div class="recipe-detail-title">Ingrédients</div>
+        <ul class="recipe-ingr-list">
+          ${recipe.ingredients.map(ing => `<li><span>${escHtml(ing.name)}</span><span style="color:var(--text2)">${ing.quantity}${ing.unit ? ' ' + ing.unit : ''}</span></li>`).join('')}
+        </ul>
+        <div class="recipe-detail-title">Préparation</div>
+        <ol class="recipe-steps">
+          ${recipe.steps.map(s => `<li>${escHtml(s)}</li>`).join('')}
+        </ol>
+        <div style="margin-top:14px">
+          <button class="btn-primary btn-sm outline" onclick='saveFavFromDetail(${JSON.stringify(m).replace(/"/g, "&quot;")})'>❤️ Sauvegarder en favori</button>
+        </div>
+      </div>`;
+  } catch (e) {
+    detailEl.innerHTML = `<p style="color:var(--bistrot);font-size:0.82rem;margin-top:8px">Erreur lors de la génération.</p>`;
+    if (e.message !== 'no-api-key') showToast('Erreur de génération de recette', 'error');
+  }
+}
+
+function saveFavFromDetail(meal) {
+  if (!state.myRecipes.some(r => r.name === meal.name)) {
+    state.myRecipes.push({ id: Date.now(), name: meal.name, style: meal.style, desc: '', time: '' });
+    saveState();
+    showToast('Ajouté aux favoris ❤️', 'success');
+  } else {
+    showToast('Déjà dans vos favoris');
+  }
+}
+
+// ================================================================
+//  SHOPPING LIST (Courses)
+// ================================================================
+async function generateShoppingList() {
+  if (!state.menu.length) { showToast('Ajoute au moins un repas', 'error'); return; }
+  switchTab('courses');
+  const loading = document.getElementById('courses-loading');
+  loading.style.display = 'block';
+  document.getElementById('ingredients-list').innerHTML = '';
+  document.getElementById('json-fallback').style.display = 'none';
+
+  const mealsList = state.menu.map(m => `${m.name} — ${m.persons} personnes`).join('\n');
+  const prompt = `Tu es chef cuisinier. Voici les repas à préparer :
+${mealsList}
+
+Liste tous les ingrédients nécessaires avec quantités précises, adaptées au nombre de personnes.
+Agrège les doublons entre les plats.
+Classe chaque ingrédient dans son rayon parmi : Fruits & Légumes, Viandes & Poissons, Produits laitiers, Épicerie sèche, Surgelés, Boissons, Hygiène & Entretien, Autres.
+Réponds UNIQUEMENT en JSON valide sans markdown :
+[{"name":"Tomates","quantity":"400","unit":"g","usedIn":["Plat1"],"rayon":"Fruits & Légumes"}]`;
+
+  try {
+    const text = await callClaude(prompt, 3000);
+    state.ingredients = parseJSON(text);
+    state.ingredientRemoved = {};
+    state.extras = state.extras || [];
+    saveState();
+    loading.style.display = 'none';
+    renderIngredients();
+  } catch (e) {
+    loading.style.display = 'none';
+    if (e.message !== 'no-api-key') {
+      showToast('Erreur — colle le JSON manuellement', 'error');
+      document.getElementById('json-fallback').style.display = 'block';
+    }
+  }
+}
+
+function loadJsonFallback() {
+  try {
+    const raw = document.getElementById('json-fallback-input').value;
+    state.ingredients = parseJSON(raw);
+    state.ingredientRemoved = {};
+    saveState();
+    document.getElementById('json-fallback').style.display = 'none';
+    renderIngredients();
+    showToast('Liste chargée ✓', 'success');
+  } catch { showToast('JSON invalide', 'error'); }
+}
+
+const RAYONS = [
+  { key: 'Fruits & Légumes', icon: '🥬' },
+  { key: 'Viandes & Poissons', icon: '🥩' },
+  { key: 'Produits laitiers', icon: '🧀' },
+  { key: 'Épicerie sèche', icon: '🫙' },
+  { key: 'Surgelés', icon: '🧊' },
+  { key: 'Boissons', icon: '🥤' },
+  { key: 'Hygiène & Entretien', icon: '🧹' },
+  { key: 'Autres', icon: '📦' }
+];
+
+function renderIngredients() {
+  const el = document.getElementById('ingredients-list');
+  const removed = state.ingredientRemoved || {};
+  const all = [...(state.ingredients || []), ...(state.extras || [])];
+
+  if (!all.length) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">🛒</div><p>Génère ta liste depuis l'onglet Menu.</p></div>`;
+    return;
+  }
+
+  let html = '';
+  RAYONS.forEach(rayon => {
+    const items = all.filter(i => (i.rayon || 'Autres') === rayon.key);
+    if (!items.length) return;
+    html += `<div class="rayon-section">
+      <div class="rayon-header">
+        <span style="font-size:1.2rem">${rayon.icon}</span>
+        <span class="rayon-title">${rayon.key}</span>
+        <span class="rayon-count">${items.length}</span>
+      </div>
+      ${items.map(item => {
+        const id = item.id || item.name;
+        const checked = !!removed[id];
+        return `<div class="ingredient-item ${checked ? 'checked' : ''}" id="ingr-${escId(id)}">
+          <div class="custom-checkbox ${checked ? 'checked' : ''}" onclick="toggleIngredient('${escId(id)}', '${escJs(item.name)}')">${checked ? '✓' : ''}</div>
+          <span class="ingr-name">${escHtml(item.name)}</span>
+          <span class="ingr-qty">${item.quantity || ''}${item.unit ? ' ' + item.unit : ''}</span>
+        </div>`;
+      }).join('')}
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+function toggleIngredient(id, name) {
+  if (!state.ingredientRemoved) state.ingredientRemoved = {};
+  const el = document.getElementById(`ingr-${id}`);
+  const cb = el?.querySelector('.custom-checkbox');
+  if (state.ingredientRemoved[name]) {
+    delete state.ingredientRemoved[name];
+    el?.classList.remove('checked');
+    if (cb) { cb.classList.remove('checked'); cb.textContent = ''; }
+  } else {
+    state.ingredientRemoved[name] = true;
+    el?.classList.add('checked');
+    if (cb) { cb.classList.add('checked'); cb.textContent = '✓'; }
+  }
+  saveState();
+}
+
+function addExtra() {
+  const val = document.getElementById('extra-input').value.trim();
+  if (!val) return;
+  if (!state.extras) state.extras = [];
+  state.extras.push({ id: 'extra-' + Date.now(), name: val, rayon: 'Autres' });
+  saveState();
+  document.getElementById('extra-input').value = '';
+  renderIngredients();
+}
+
+function copyShoppingList() {
+  const removed = state.ingredientRemoved || {};
+  const all = [...(state.ingredients || []), ...(state.extras || [])];
+  const lines = [];
+  RAYONS.forEach(r => {
+    const items = all.filter(i => (i.rayon || 'Autres') === r.key && !removed[i.name]);
+    if (!items.length) return;
+    lines.push(`\n${r.icon} ${r.key}`);
+    items.forEach(i => lines.push(`• ${i.name}${i.quantity ? ' — ' + i.quantity + (i.unit ? ' ' + i.unit : '') : ''}`));
+  });
+  navigator.clipboard.writeText(lines.join('\n').trim()).then(() => showToast('Liste copiée 📋', 'success'));
+}
+
+// ================================================================
+//  MD5 (pure JS)
+// ================================================================
+function md5(str) {
+  function safeAdd(x, y) { const lsw=(x&0xFFFF)+(y&0xFFFF); const msw=(x>>16)+(y>>16)+(lsw>>16); return (msw<<16)|(lsw&0xFFFF); }
+  function bitRotateLeft(num, cnt) { return (num<<cnt)|(num>>>(32-cnt)); }
+  function md5cmn(q,a,b,x,s,t) { return safeAdd(bitRotateLeft(safeAdd(safeAdd(a,q),safeAdd(x,t)),s),b); }
+  function md5ff(a,b,c,d,x,s,t) { return md5cmn((b&c)|((~b)&d),a,b,x,s,t); }
+  function md5gg(a,b,c,d,x,s,t) { return md5cmn((b&d)|(c&(~d)),a,b,x,s,t); }
+  function md5hh(a,b,c,d,x,s,t) { return md5cmn(b^c^d,a,b,x,s,t); }
+  function md5ii(a,b,c,d,x,s,t) { return md5cmn(c^(b|(~d)),a,b,x,s,t); }
+  const m=[];for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);if(c<128)m.push(c);else if(c<2048)m.push(192|(c>>6),128|(c&63));else m.push(224|(c>>12),128|((c>>6)&63),128|(c&63));}
+  const bitlen=m.length*8; m.push(0x80);
+  while(m.length%64!==56)m.push(0);
+  m.push(bitlen&0xFF,(bitlen>>8)&0xFF,(bitlen>>16)&0xFF,(bitlen>>24)&0xFF,0,0,0,0);
+  const words=[];for(let i=0;i<m.length;i+=4)words.push(m[i]|(m[i+1]<<8)|(m[i+2]<<16)|(m[i+3]<<24));
+  let a=1732584193,b=-271733879,c=-1732584194,d=271733878;
+  for(let i=0;i<words.length;i+=16){
+    const [aa,bb,cc,dd]=[a,b,c,d];
+    a=md5ff(a,b,c,d,words[i],7,-680876936);d=md5ff(d,a,b,c,words[i+1],12,-389564586);c=md5ff(c,d,a,b,words[i+2],17,606105819);b=md5ff(b,c,d,a,words[i+3],22,-1044525330);
+    a=md5ff(a,b,c,d,words[i+4],7,-176418897);d=md5ff(d,a,b,c,words[i+5],12,1200080426);c=md5ff(c,d,a,b,words[i+6],17,-1473231341);b=md5ff(b,c,d,a,words[i+7],22,-45705983);
+    a=md5ff(a,b,c,d,words[i+8],7,1770035416);d=md5ff(d,a,b,c,words[i+9],12,-1958414417);c=md5ff(c,d,a,b,words[i+10],17,-42063);b=md5ff(b,c,d,a,words[i+11],22,-1990404162);
+    a=md5ff(a,b,c,d,words[i+12],7,1804603682);d=md5ff(d,a,b,c,words[i+13],12,-40341101);c=md5ff(c,d,a,b,words[i+14],17,-1502002290);b=md5ff(b,c,d,a,words[i+15],22,1236535329);
+    a=md5gg(a,b,c,d,words[i+1],5,-165796510);d=md5gg(d,a,b,c,words[i+6],9,-1069501632);c=md5gg(c,d,a,b,words[i+11],14,643717713);b=md5gg(b,c,d,a,words[i],20,-373897302);
+    a=md5gg(a,b,c,d,words[i+5],5,-701558691);d=md5gg(d,a,b,c,words[i+10],9,38016083);c=md5gg(c,d,a,b,words[i+15],14,-660478335);b=md5gg(b,c,d,a,words[i+4],20,-405537848);
+    a=md5gg(a,b,c,d,words[i+9],5,568446438);d=md5gg(d,a,b,c,words[i+14],9,-1019803690);c=md5gg(c,d,a,b,words[i+3],14,-187363961);b=md5gg(b,c,d,a,words[i+8],20,1163531501);
+    a=md5gg(a,b,c,d,words[i+13],5,-1444681467);d=md5gg(d,a,b,c,words[i+2],9,-51403784);c=md5gg(c,d,a,b,words[i+7],14,1735328473);b=md5gg(b,c,d,a,words[i+12],20,-1926607734);
+    a=md5hh(a,b,c,d,words[i+5],4,-378558);d=md5hh(d,a,b,c,words[i+8],11,-2022574463);c=md5hh(c,d,a,b,words[i+11],16,1839030562);b=md5hh(b,c,d,a,words[i+14],23,-35309556);
+    a=md5hh(a,b,c,d,words[i+1],4,-1530992060);d=md5hh(d,a,b,c,words[i+4],11,1272893353);c=md5hh(c,d,a,b,words[i+7],16,-155497632);b=md5hh(b,c,d,a,words[i+10],23,-1094730640);
+    a=md5hh(a,b,c,d,words[i+13],4,681279174);d=md5hh(d,a,b,c,words[i],11,-358537222);c=md5hh(c,d,a,b,words[i+3],16,-722521979);b=md5hh(b,c,d,a,words[i+6],23,76029189);
+    a=md5hh(a,b,c,d,words[i+9],4,-640364487);d=md5hh(d,a,b,c,words[i+12],11,-421815835);c=md5hh(c,d,a,b,words[i+15],16,530742520);b=md5hh(b,c,d,a,words[i+2],23,-995338651);
+    a=md5ii(a,b,c,d,words[i],6,-198630844);d=md5ii(d,a,b,c,words[i+7],10,1126891415);c=md5ii(c,d,a,b,words[i+14],15,-1416354905);b=md5ii(b,c,d,a,words[i+5],21,-57434055);
+    a=md5ii(a,b,c,d,words[i+12],6,1700485571);d=md5ii(d,a,b,c,words[i+3],10,-1894986606);c=md5ii(c,d,a,b,words[i+10],15,-1051523);b=md5ii(b,c,d,a,words[i+1],21,-2054922799);
+    a=md5ii(a,b,c,d,words[i+8],6,1873313359);d=md5ii(d,a,b,c,words[i+15],10,-30611744);c=md5ii(c,d,a,b,words[i+6],15,-1560198380);b=md5ii(b,c,d,a,words[i+13],21,1309151649);
+    a=md5ii(a,b,c,d,words[i+4],6,-145523070);d=md5ii(d,a,b,c,words[i+11],10,-1120210379);c=md5ii(c,d,a,b,words[i+2],15,718787259);b=md5ii(b,c,d,a,words[i+9],21,-343485551);
+    a=safeAdd(a,aa);b=safeAdd(b,bb);c=safeAdd(c,cc);d=safeAdd(d,dd);
+  }
+  function int2hex(n){let r='';for(let i=0;i<4;i++){r+=('0'+((n>>>(i*8))&0xFF).toString(16)).slice(-2);}return r;}
+  return int2hex(a)+int2hex(b)+int2hex(c)+int2hex(d);
+}
+
+// ================================================================
+//  PICNIC
+// ================================================================
+// Extract first product ID from Picnic search response
+// Handles nested structure: items can be categories containing sub-items
+function extractFirstProductId(data) {
+  if (!data) return null;
+  const items = data.items || [];
+  for (const item of items) {
+    // Direct product
+    if (item.type === 'SINGLE_ARTICLE' && item.id) return item.id;
+    // Category with sub-items
+    if (item.items && item.items.length > 0) {
+      for (const sub of item.items) {
+        if (sub.id) return sub.id;
+      }
+    }
+    // Fallback: any id at top level
+    if (item.id) return item.id;
+  }
+  return null;
+}
+
+async function sendToPicnic() {
+  if (!state.picnicEmail || !state.picnicPassword) {
+    showToast('Configure tes identifiants Picnic dans les réglages ⚙️', 'error');
+    return;
+  }
+  const removed = state.ingredientRemoved || {};
+  const all = [...(state.ingredients || []), ...(state.extras || [])];
+  const toAdd = all.filter(i => !removed[i.name]);
+
+  if (!toAdd.length) {
+    showToast('Aucun article à ajouter', 'error');
+    return;
+  }
+
+  const progressWrap = document.getElementById('picnic-progress-wrap');
+  const statusEl = document.getElementById('picnic-status');
+  const bar = document.getElementById('picnic-bar');
+  const label = document.getElementById('picnic-label');
+  progressWrap.style.display = 'block';
+  statusEl.textContent = 'Connexion à Picnic…';
+  bar.style.width = '0%';
+
+  try {
+    // Auth
+    const authRes = await picnicCall({
+      url: 'https://storefront-prod.fr.picnicinternational.com/api/15/user/login',
+      method: 'POST',
+      body: { key: state.picnicEmail, secret: md5(state.picnicPassword), client_id: 1 }
+    });
+    picnicToken = authRes.picnicAuth;
+    if (!picnicToken) throw new Error('Auth failed');
+    localStorage.setItem('picnic-token', picnicToken);
+
+    let added = 0, failed = 0;
+    statusEl.textContent = 'Ajout des articles…';
+
+    for (let i = 0; i < toAdd.length; i++) {
+      const item = toAdd[i];
+      const pct = Math.round(((i) / toAdd.length) * 100);
+      bar.style.width = pct + '%';
+      label.textContent = `${item.name}…`;
+
+      try {
+        // Simplify search term: use first 2 words max for better results
+        const searchTerm = item.name.split(' ').slice(0, 2).join(' ');
+        const searchRes = await picnicCall({
+          url: `https://storefront-prod.fr.picnicinternational.com/api/15/search?search_term=${encodeURIComponent(searchTerm)}`,
+          method: 'GET',
+          headers: { 'x-picnic-auth': picnicToken }
+        });
+
+        // DEBUG: log raw response to browser console
+        if (i === 0) {
+          console.log('=== PICNIC DEBUG (premier article) ===');
+          console.log('Terme recherché:', searchTerm);
+          console.log('Réponse brute:', JSON.stringify(searchRes, null, 2));
+        }
+
+        // Picnic API nests products inside category items
+        const productId = extractFirstProductId(searchRes?.data);
+        if (!productId) { failed++; continue; }
+
+        // Add to cart
+        await picnicCall({
+          url: 'https://storefront-prod.fr.picnicinternational.com/api/15/cart/add_product',
+          method: 'POST',
+          headers: { 'x-picnic-auth': picnicToken },
+          body: { product_id: productId, count: 1 }
+        });
+        added++;
+      } catch (err) { console.warn('Failed item:', item.name, err); failed++; }
+    }
+
+    bar.style.width = '100%';
+    label.textContent = '';
+    statusEl.textContent = `✓ ${added} article(s) ajouté(s) au panier Picnic${failed ? ` (${failed} non trouvés)` : ''} 🎉`;
+    showToast(`${added} articles ajoutés à Picnic 🎉`, 'success');
+  } catch (e) {
+    progressWrap.style.display = 'none';
+    showToast('Erreur Picnic : ' + e.message, 'error');
+  }
+}
+
+async function picnicCall({ url, method, headers = {}, body }) {
+  const res = await fetch('/.netlify/functions/picnic', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, method, headers, body })
+  });
+  if (!res.ok) throw new Error('Picnic proxy error ' + res.status);
+  return res.json();
+}
+
+// ================================================================
+//  SETTINGS
+// ================================================================
+function openSettings() {
+  document.getElementById('s-apikey').value = state.apiKey || '';
+  document.getElementById('s-picnic-email').value = state.picnicEmail || '';
+  document.getElementById('s-picnic-pwd').value = state.picnicPassword || '';
+  document.getElementById('s-persons').value = state.defaultPersons || 2;
+  openModal('settings-modal');
+}
+
+function saveSettings() {
+  state.apiKey = document.getElementById('s-apikey').value.trim();
+  state.picnicEmail = document.getElementById('s-picnic-email').value.trim();
+  state.picnicPassword = document.getElementById('s-picnic-pwd').value;
+  state.defaultPersons = parseInt(document.getElementById('s-persons').value) || 2;
+  saveState();
+  closeModal('settings-modal');
+  showToast('Réglages sauvegardés ✓', 'success');
+}
+
+// ================================================================
+//  MODALS
+// ================================================================
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+function closeModalOnOverlay(e, id) {
+  if (e.target === document.getElementById(id)) closeModal(id);
+}
+
+// ================================================================
+//  TOAST
+// ================================================================
+function showToast(msg, type = '') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast' + (type ? ' ' + type : '');
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 2750);
+}
+
+// ================================================================
+//  HELPERS
+// ================================================================
+function styleEmoji(s) {
+  return { bistrot: '🍷', street: '🌮', saison: '🌿', rapide: '⚡', healthy: '💚' }[s] || '';
+}
+
+function escHtml(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function escId(str) {
+  return String(str).replace(/[^a-zA-Z0-9]/g, '-');
+}
+
+function escJs(str) {
+  return String(str).replace(/'/g, "\\'").replace(/"/g, '\\"');
+}
+
+// ================================================================
+//  INIT
+// ================================================================
+renderFavorites();
+renderMenu();
+
+// Preload suggestions if no API key → show placeholder
+if (!state.apiKey) {
+  document.getElementById('suggestions-grid').innerHTML = `
+    <div class="empty-state">
+      <div class="empty-icon">🍽</div>
+      <p>Clique sur ↻ Nouvelles idées pour découvrir des recettes.<br/>Configure ta clé API Claude dans les réglages ⚙️.</p>
+    </div>`;
+}
+</script>
+</body>
+</html>
