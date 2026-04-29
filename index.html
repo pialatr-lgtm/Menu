@@ -1692,31 +1692,29 @@ async function sendToPicnic() {
         // Simplify search term: use first 2 words max for better results
         const searchTerm = item.name.split(' ').slice(0, 2).join(' ');
         
-        // Try multiple API versions - FR may use a different version
+        // Try FR domain first, then NL as fallback (Picnic may use centralized catalog)
         let productId = null;
-        for (const apiVer of ['17', '15', '16']) {
-          try {
-            // Try search endpoint
-            let searchRes = await picnicCall({
-              url: `https://storefront-prod.fr.picnicinternational.com/api/${apiVer}/search?search_term=${encodeURIComponent(searchTerm)}`,
-              method: 'GET',
-              headers: { 'x-picnic-auth': picnicToken }
-            });
-            if (searchRes?.status === 200) {
-              productId = extractFirstProductId(searchRes?.data);
-              if (productId) break;
-            }
-            // Try suggestions endpoint as fallback
-            searchRes = await picnicCall({
-              url: `https://storefront-prod.fr.picnicinternational.com/api/${apiVer}/search/suggestions?search_term=${encodeURIComponent(searchTerm)}`,
-              method: 'GET',
-              headers: { 'x-picnic-auth': picnicToken }
-            });
-            if (searchRes?.status === 200) {
-              productId = extractFirstProductId(searchRes?.data);
-              if (productId) break;
-            }
-          } catch(e) { continue; }
+        const domains = [
+          'storefront-prod.fr.picnicinternational.com',
+          'storefront-prod.nl.picnicinternational.com'
+        ];
+        const apiVersions = ['15', '17', '16'];
+        
+        outer: for (const domain of domains) {
+          for (const apiVer of apiVersions) {
+            try {
+              const searchRes = await picnicCall({
+                url: `https://${domain}/api/${apiVer}/search?search_term=${encodeURIComponent(searchTerm)}`,
+                method: 'GET',
+                headers: { 'x-picnic-auth': picnicToken }
+              });
+              console.log(`Tried ${domain}/api/${apiVer} → status: ${searchRes?.status}`);
+              if (searchRes?.status === 200) {
+                productId = extractFirstProductId(searchRes?.data);
+                if (productId) break outer;
+              }
+            } catch(e) { continue; }
+          }
         }
         
         if (!productId) { failed++; continue; }
